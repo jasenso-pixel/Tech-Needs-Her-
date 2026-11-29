@@ -13,7 +13,7 @@
 <div class="flag" aria-hidden="true"></div>
 <nav aria-label="Main">
 <img src="umdlogo.jpg" alt="UMD Logo" class="nav-logo">
-<b></b>
+<b>Tech Needs Her</b>
 <a href="#top">Home</a><a href="#clubs">Organizations</a><a href="#mentors">Mentors</a><a href="#programs">Programs</a><a href="#events">Events</a><a href="#involved">Get involved</a><a href="#stories">Stories</a><a href="#directory">Directory</a><a href="#contact">Contact</a>
 <div id="authArea"></div>
 </nav>
@@ -61,6 +61,7 @@
 <label id="otherRow" hidden>Tell us your interest<input id="mOther" maxlength="60" placeholder="e.g. Game development"></label>
 <label>Email<input type="email" id="mMail" placeholder="you@umd.edu" required></label>
 <button class="btn pink" type="submit">Request a match</button>
+<p class="note" style="margin:0">We only use your email to match you. A coordinator reads requests; they are never shown publicly.</p>
 </form>
 <div>
 <div class="card"><h3>How it works</h3><p>You answer four questions. A coordinator pairs you by interest and schedule. You meet about twice a month, over coffee or Zoom, for one semester.</p></div>
@@ -81,6 +82,7 @@
 <section id="events">
 <h2>Event calendar</h2>
 <p class="lede">Hackathons, study nights, career panels, and a few just-for-fun gatherings. Select a date to see what’s happening.</p>
+<p class="loginnote" id="rsvpNote" hidden>You need to be logged in to RSVP for events. <button class="linkbtn" type="button" data-login>Log in or create an account</button></p>
 <div class="calwrap">
 <div class="cal">
 <div class="calhead"><button class="btn ghost sm" id="prev" type="button" aria-label="Previous month">‹</button><h3 id="calTitle"></h3><button class="btn ghost sm" id="next" type="button" aria-label="Next month">›</button></div>
@@ -130,6 +132,7 @@
 <section id="belong">
 <div class="wall">
 <h3>The belonging wall</h3>
+<p class="loginnote" id="wallNote" hidden>You need to be logged in to add your name to the wall. <button class="linkbtn" type="button" data-login>Log in or create an account</button></p>
 <form id="wallForm"><input id="wallName" placeholder="First name or nickname" aria-label="Your name" required maxlength="20">
 <select id="wallRole" aria-label="Your status">
 <option>Current student</option>
@@ -137,6 +140,7 @@
 <option>Alumna</option>
 </select>
 <button class="btn pink" type="submit">I belong in tech</button></form>
+<p class="note" id="wallMsg" role="status" aria-live="polite" style="margin:12px 0 0">Names are shown after a coordinator approves them.</p>
 <div class="chips" id="wallChips" aria-live="polite"></div>
 </div>
 </section>
@@ -151,9 +155,10 @@
 <label id="nameRow" hidden>Name<input id="lName" autocomplete="name" maxlength="40"></label>
 <label>Email<input type="email" id="lEmail" placeholder="you@umd.edu" autocomplete="email" required></label>
 <label>Password<input type="password" id="lPass" minlength="8" autocomplete="current-password" required></label>
+<p class="err" id="lErr" role="alert"></p>
 <button class="btn" id="lSubmit" type="submit">Log in</button>
 <p class="dlg-foot"><span id="switchTxt">New here?</span> <button class="linkbtn" id="switchBtn" type="button">Create an account</button></p>
-<p class="note" style="margin:0">Prototype only: no account is created or checked yet.</p>
+<p class="note" style="margin:0">Passwords are handled by our login service and are never stored on this site.</p>
 </form>
 </div>
 </dialog>

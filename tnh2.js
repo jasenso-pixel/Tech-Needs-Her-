@@ -7,17 +7,44 @@ const fin=(x,y)=>{const a=x<7&&y<7,b=x>13&&y<7,c=x<7&&y>13;if(!(a||b||c))return 
 for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=fin(x,y);if(f===1||(f===null&&r()>.52))h+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#111"/>`}
 $('#qr').innerHTML=h})();
 
-// Belonging wall
-const names=[['Juanita','Current student'],['Idil','Current student'],['Noga','Current student'],];
-function drawWall(){$('#wallChips').innerHTML=names.map(n=>`<span class="chip">${esc(n[0])} · ${esc(n[1])}</span>`).join('')}
-$('#wallForm').addEventListener('submit',e=>{e.preventDefault();names.unshift([$('#wallName').value.trim(),$('#wallRole').value]);$('#wallName').value='';drawWall()});
-drawWall();
+// Supabase (public URL + public key only; never put a service_role key here)
+const SB_URL='https://pxqitlsbeaimejkvghpd.supabase.co';
+const SB_KEY='sb_publishable_P9KX3heg0RvUDAEON2hj5g_dA51yupF';
+let session=null;
+try{session=JSON.parse(localStorage.getItem('tnhSession'))}catch(e){}
+async function sb(path,o={}){
+if(SB_KEY.startsWith('PASTE'))throw new Error('key missing');
+const {asUser,...opts}=o;
+const h={apikey:SB_KEY,'Content-Type':'application/json'};
+if(asUser){const t=await freshToken();if(!t)throw new Error('login required');h.Authorization='Bearer '+t}
+else if(SB_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SB_KEY;
+const r=await fetch(SB_URL+'/rest/v1/'+path,{...opts,headers:{...h,...(opts.headers||{})}});
+if(!r.ok)throw new Error('HTTP '+r.status);
+return r.json().catch(()=>null)}
+
+// Belonging wall (new names appear after approval)
+const names=[['Juanita','Current student'],['Idil','Current student'],['Noga','Current student']];
+let wallDb=[];
+function drawWall(){$('#wallChips').innerHTML=wallDb.map(p=>[p.name,p.status]).concat(names).map(n=>`<span class="chip">${esc(n[0])} · ${esc(n[1])}</span>`).join('')}
+async function loadWall(){try{wallDb=await sb('wall_posts?select=name,status&approved=eq.true&order=created_at.desc&limit=40')||[]}catch(e){}drawWall()}
+$('#wallForm').addEventListener('submit',async e=>{e.preventDefault();
+if(!session){needLogin('Log in to add your name to the wall.');return}
+const btn=e.submitter||$('#wallForm button'),msg=$('#wallMsg');msg.dataset.used=1;btn.disabled=true;msg.textContent='Sending...';
+try{await sb('wall_posts',{asUser:true,method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:$('#wallName').value.trim(),status:$('#wallRole').value})});
+$('#wallName').value='';msg.textContent='Thanks! Your name will appear on the wall once it is approved.'}
+catch(x){msg.textContent='Sorry, that did not go through. Please try again later.'}
+btn.disabled=false});
+loadWall();
 
 // Mentor form
 $('#mTopic').addEventListener('change',()=>{const o=$('#mTopic').value==='Other';$('#otherRow').hidden=!o;$('#mOther').required=o;if(o)$('#mOther').focus()});
-$('#mForm').addEventListener('submit',e=>{e.preventDefault();
+$('#mForm').addEventListener('submit',async e=>{e.preventDefault();
 const topic=$('#mTopic').value==='Other'?$('#mOther').value.trim():$('#mTopic').value;
-$('#mOut').innerHTML=`<b>Request received.</b> You signed up as a ${esc($('#mRole').value.toLowerCase())} (${esc($('#mYear').value.toLowerCase())}) interested in ${esc(topic.toLowerCase())}. We’ll email ${esc($('#mMail').value)} when we find your match.`});
+const btn=e.submitter||$('#mForm button'),out=$('#mOut');btn.disabled=true;out.textContent='Sending...';
+try{await sb('mentor_requests',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({role:$('#mRole').value,year:$('#mYear').value,topic,email:$('#mMail').value.trim()})});
+out.innerHTML=`<b>Request received.</b> You signed up as a ${esc($('#mRole').value.toLowerCase())} (${esc($('#mYear').value.toLowerCase())}) interested in ${esc(topic.toLowerCase())}. We’ll email ${esc($('#mMail').value)} when we find your match.`}
+catch(x){out.textContent='Sorry, your request did not go through. Please try again later.'}
+btn.disabled=false});
 
 // Mentor catalog
 const mentors=[['A','Mentor A','Computer science · Senior','Software engineering. Happy to talk internships, interviews, and surviving data structures.'],
@@ -98,7 +125,15 @@ $('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!
 $('#prev').addEventListener('click',()=>{if(cm>minM){cm--;sel=null;drawCal()}});
 $('#next').addEventListener('click',()=>{if(cm<maxM){cm++;sel=null;drawCal()}});
 $('#panel').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){sel=+p.dataset.pick;drawCal()}});
-const onRsvp=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,c=b.closest('#eg')?'#eg':'#panel';going.has(i)?going.delete(i):going.add(i);drawEv();const f=$(c+' [data-i="'+i+'"]');if(f)f.focus()};
+const evKey=i=>{const x=ev[i];return x[4]+'-'+String(MI[x[0]]+1).padStart(2,'0')+'-'+x[1]};
+const onRsvp=async e=>{const b=e.target.closest('[data-i]');if(!b)return;
+if(!session){needLogin('Log in to RSVP for events.');return}
+const i=+b.dataset.i,c=b.closest('#eg')?'#eg':'#panel',was=going.has(i);
+was?going.delete(i):going.add(i);drawEv();const f=$(c+' [data-i="'+i+'"]');if(f)f.focus();
+try{if(was)await sb('rsvps?event_id=eq.'+encodeURIComponent(evKey(i)),{asUser:true,method:'DELETE'});
+else await sb('rsvps',{asUser:true,method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({event_id:evKey(i)})})}
+catch(x){was?going.add(i):going.delete(i);drawEv()}};
+async function loadRsvps(){going.clear();if(session){try{const r=await sb('rsvps?select=event_id',{asUser:true})||[];const k=new Set(r.map(x=>x.event_id));ev.forEach((_,i)=>{if(k.has(evKey(i)))going.add(i)})}catch(e){}}drawEv()}
 $('#eg').addEventListener('click',onRsvp);$('#panel').addEventListener('click',onRsvp);
 drawEv();
 
@@ -132,24 +167,49 @@ function fade(){tick=false;const max=document.documentElement.scrollHeight-inner
 addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(fade)}},{passive:true});
 fade();
 
-// Login (front-end prototype only: nothing is sent or verified)
-const dlg=$('#loginDlg'),lf=$('#loginForm');let mode='in',user=null;
-try{user=JSON.parse(localStorage.getItem('tnhUser'))}catch(e){}
+// Login: real accounts through Supabase Auth (passwords never touch this site)
+const dlg=$('#loginDlg'),lf=$('#loginForm');let mode='in';
+const save=s=>{session=s;try{s?localStorage.setItem('tnhSession',JSON.stringify(s)):localStorage.removeItem('tnhSession')}catch(e){}};
+async function auth(path,body){
+const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+const d=await r.json().catch(()=>({}));
+if(!r.ok)throw new Error(d.msg||d.error_description||d.message||'Something went wrong');
+return d}
+const toSession=d=>d.access_token?{token:d.access_token,refresh:d.refresh_token,exp:Date.now()+(d.expires_in||3600)*1000,email:d.user.email,name:(d.user.user_metadata&&d.user.user_metadata.name)||d.user.email.split('@')[0]}:null;
+async function freshToken(){
+if(session&&session.exp<Date.now()){try{save(toSession(await auth('token?grant_type=refresh_token',{refresh_token:session.refresh})))}catch(e){save(null);drawAuth();loadRsvps()}}
+return session&&session.token}
+function needLogin(msg){setMode('in');$('#lErr').textContent=msg;dlg.showModal();
+['#rsvpNote','#wallNote'].forEach(s=>{const n=$(s);n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')})}
+document.addEventListener('click',e=>{if(e.target.closest('[data-login]')){setMode('in');dlg.showModal()}});
+async function restore(){
+if(session&&session.exp<Date.now()){try{save(toSession(await auth('token?grant_type=refresh_token',{refresh_token:session.refresh})))}catch(e){save(null)}}
+drawAuth();loadRsvps()}
 function drawAuth(){
-$('#authArea').innerHTML=user?`<span class="who">${esc(user.name||user.email)}</span><button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>`:`<button class="btn sm" id="loginBtn" type="button">Log in</button>`;
-if(user&&!$('#mMail').value)$('#mMail').value=user.email}
-function setMode(m){mode=m;const c=m==='up';
+$('#authArea').innerHTML=session?`<span class="who">${esc(session.name)}</span><button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>`:`<button class="btn sm" id="loginBtn" type="button">Log in</button>`;
+if(session&&!$('#mMail').value)$('#mMail').value=session.email;
+$('#rsvpNote').hidden=!!session;$('#wallNote').hidden=!!session;
+const m=$('#wallMsg');if(!m.dataset.used)m.textContent='Names are shown after a coordinator approves them.'}
+function setMode(m){mode=m;const c=m==='up';$('#lErr').textContent='';
 $('#dlgTitle').textContent=c?'Create account':'Log in';$('#nameRow').hidden=!c;$('#lName').required=c;
 $('#lSubmit').textContent=c?'Create account':'Log in';$('#switchTxt').textContent=c?'Already have an account?':'New here?';
 $('#switchBtn').textContent=c?'Log in':'Create an account';$('#lPass').autocomplete=c?'new-password':'current-password'}
-$('#authArea').addEventListener('click',e=>{
+$('#authArea').addEventListener('click',async e=>{
 if(e.target.id==='loginBtn'){setMode('in');dlg.showModal()}
-if(e.target.id==='logoutBtn'){user=null;try{localStorage.removeItem('tnhUser')}catch(x){}drawAuth()}});
+if(e.target.id==='logoutBtn'){const t=session&&session.token;save(null);drawAuth();loadRsvps();
+try{await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}})}catch(x){}}});
 $('#switchBtn').addEventListener('click',()=>setMode(mode==='in'?'up':'in'));
 $('#lCancel').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-lf.addEventListener('submit',e=>{e.preventDefault();const email=$('#lEmail').value.trim();
-user={email,name:mode==='up'?$('#lName').value.trim():email.split('@')[0]};
-try{localStorage.setItem('tnhUser',JSON.stringify(user))}catch(x){}
-lf.reset();dlg.close();drawAuth()});
-drawAuth();
+lf.addEventListener('submit',async e=>{e.preventDefault();
+const btn=$('#lSubmit'),err=$('#lErr'),email=$('#lEmail').value.trim(),pw=$('#lPass').value;
+btn.disabled=true;err.textContent='';
+try{
+let d;
+if(mode==='up'){d=await auth('signup',{email,password:pw,data:{name:$('#lName').value.trim()}});
+if(!d.access_token){err.textContent='Account created. Check your email to confirm it, then log in.';btn.disabled=false;return}}
+else d=await auth('token?grant_type=password',{email,password:pw});
+save(toSession(d));lf.reset();dlg.close();drawAuth();loadRsvps()}
+catch(x){err.textContent=/invalid login/i.test(x.message)?'Email or password is incorrect.':/already registered/i.test(x.message)?'That email already has an account. Try logging in.':x.message}
+btn.disabled=false});
+restore();
