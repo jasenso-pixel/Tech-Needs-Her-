@@ -153,13 +153,3 @@ user={email,name:mode==='up'?$('#lName').value.trim():email.split('@')[0]};
 try{localStorage.setItem('tnhUser',JSON.stringify(user))}catch(x){}
 lf.reset();dlg.close();drawAuth()});
 drawAuth();
-
-// Next-section arrow (turns into a back-to-top arrow at the bottom)
-const arrow=$('#nextSec');
-const atEnd=()=>innerHeight+scrollY>=document.documentElement.scrollHeight-8;
-function syncArrow(){const up=atEnd();arrow.classList.toggle('up',up);arrow.setAttribute('aria-label',up?'Back to top':'Scroll to next section')}
-arrow.addEventListener('click',()=>{
-if(atEnd()){scrollTo({top:0,behavior:'smooth'});return}
-const next=[...document.querySelectorAll('section')].find(s=>s.getBoundingClientRect().top>80);
-if(next)next.scrollIntoView({behavior:'smooth'});else scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'})});
-addEventListener('scroll',syncArrow,{passive:true});addEventListener('resize',syncArrow);syncArrow();
