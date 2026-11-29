@@ -14,8 +14,10 @@ $('#wallForm').addEventListener('submit',e=>{e.preventDefault();names.unshift([$
 drawWall();
 
 // Mentor form
+$('#mTopic').addEventListener('change',()=>{const o=$('#mTopic').value==='Other';$('#otherRow').hidden=!o;$('#mOther').required=o;if(o)$('#mOther').focus()});
 $('#mForm').addEventListener('submit',e=>{e.preventDefault();
-$('#mOut').innerHTML=`<b>Request received.</b> You signed up as a ${esc($('#mRole').value.toLowerCase())} (${esc($('#mYear').value.toLowerCase())}) interested in ${esc($('#mTopic').value.toLowerCase())}. We’ll email ${esc($('#mMail').value)} when we find your match.`});
+const topic=$('#mTopic').value==='Other'?$('#mOther').value.trim():$('#mTopic').value;
+$('#mOut').innerHTML=`<b>Request received.</b> You signed up as a ${esc($('#mRole').value.toLowerCase())} (${esc($('#mYear').value.toLowerCase())}) interested in ${esc(topic.toLowerCase())}. We’ll email ${esc($('#mMail').value)} when we find your match.`});
 
 // Mentor catalog
 const mentors=[['A','Mentor A','Computer science · Senior','Software engineering. Happy to talk internships, interviews, and surviving data structures.'],
@@ -63,20 +65,42 @@ const stories=[
 $('#sg').innerHTML=stories.map(s=>`<details><summary>${s[0]}<small>${s[1]}</small></summary><p style="margin:14px 0 0;max-width:42rem">${s[2]}</p></details>`).join('');
 
 // Events
-const ev=[['DEC','02','Study night and snacks','Finals prep with upperclass mentors. Bring your own problem set.'],
-['JAN','24','Resume and portfolio workshop','Get feedback from industry recruiters in small groups.'],
-['FEB','14','Technica hackathon','A weekend of building, workshops, and meeting new teammates.'],
-['MAR','05','Women in tech panel','Alumnae answer your questions about internships and first jobs.'],
-['MAR','12','Networking night','Meet students, alumnae, and recruiters over snacks.'],
-['MAR','20','Technica workshop','Build your first project with a team before the next hackathon.']];
+const MI={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
+const FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const SHORT=FULL.map(m=>m.slice(0,3));
+const ev=[['DEC','02','Study night and snacks','Finals prep with upperclass mentors. Bring your own problem set.',2026],
+['JAN','24','Resume and portfolio workshop','Get feedback from industry recruiters in small groups.',2027],
+['FEB','14','Technica hackathon','A weekend of building, workshops, and meeting new teammates.',2027],
+['MAR','05','Women in tech panel','Alumnae answer your questions about internships and first jobs.',2027],
+['MAR','12','Networking night','Meet students, alumnae, and recruiters over snacks.',2027],
+['MAR','20','Technica workshop','Build your first project with a team before the next hackathon.',2027]];
 const going=new Set();
-function drawEv(){$('#eg').innerHTML=ev.map((x,i)=>`<div class="ev"><div class="date"><small>${x[0]}</small>${x[1]}</div><div><h3>${x[2]}</h3><p>${x[3]}</p></div><button class="btn ${going.has(i)?'pink':'ghost'}" data-i="${i}" aria-pressed="${going.has(i)}">${going.has(i)?'You’re going':'RSVP'}</button></div>`).join('')}
-$('#eg').addEventListener('click',e=>{const i=e.target.dataset.i;if(i!==undefined){going.has(+i)?going.delete(+i):going.add(+i);drawEv()}});
+const rsvp=i=>`<button class="btn ${going.has(i)?'pink':'ghost'}" data-i="${i}" aria-pressed="${going.has(i)}">${going.has(i)?'You’re going':'RSVP'}</button>`;
+const evRow=i=>{const x=ev[i];return `<div class="ev"><div class="date"><small>${x[0]}</small>${x[1]}</div><div><h3>${x[2]}</h3><p>${x[3]}</p></div>${rsvp(i)}</div>`};
+const mIdx=x=>x[4]*12+MI[x[0]];
+const minM=mIdx(ev[0]),maxM=mIdx(ev[ev.length-1]);
+let cm=minM,sel=null;
+function drawEv(){$('#eg').innerHTML=ev.map((_,i)=>evRow(i)).join('');drawCal()}
+function drawCal(){
+const vy=Math.floor(cm/12),vm=cm%12,dow=new Date(vy,vm,1).getDay(),n=new Date(vy,vm+1,0).getDate(),by={};
+ev.forEach((x,i)=>{if(mIdx(x)===cm)(by[+x[1]]=by[+x[1]]||[]).push(i)});
+$('#calTitle').textContent=FULL[vm]+' '+vy;
+$('#prev').disabled=cm<=minM;$('#next').disabled=cm>=maxM;
+let h=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<b>${d}</b>`).join('')+'<span class="pad"></span>'.repeat(dow);
+for(let d=1;d<=n;d++){const k=by[d];h+=`<button type="button" class="day${k?' has':''}${sel===d?' sel':''}" data-d="${d}" aria-pressed="${sel===d}" aria-label="${FULL[vm]} ${d}${k?', '+k.length+(k.length>1?' events':' event'):''}">${d}</button>`}
+$('#cal').innerHTML=h;
+const all=Object.keys(by).map(Number).sort((a,b)=>a-b).flatMap(d=>by[d]);
+if(sel===null){$('#panelHead').textContent='Events in '+FULL[vm];
+$('#panel').innerHTML=all.length?all.map(i=>`<button type="button" class="item" data-pick="${+ev[i][1]}"><span>${ev[i][2]}</span><small>${SHORT[vm]} ${+ev[i][1]}</small></button>`).join(''):'<div class="ok">No events this month.</div>'}
+else{$('#panelHead').textContent=FULL[vm]+' '+sel;
+$('#panel').innerHTML=by[sel]?by[sel].map(evRow).join(''):'<div class="ok">No events on this date.</div>'}}
+$('#cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;sel=sel===d?null:d;drawCal();const f=$('#cal [data-d="'+d+'"]');if(f)f.focus()});
+$('#prev').addEventListener('click',()=>{if(cm>minM){cm--;sel=null;drawCal()}});
+$('#next').addEventListener('click',()=>{if(cm<maxM){cm++;sel=null;drawCal()}});
+$('#panel').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){sel=+p.dataset.pick;drawCal()}});
+const onRsvp=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,c=b.closest('#eg')?'#eg':'#panel';going.has(i)?going.delete(i):going.add(i);drawEv();const f=$(c+' [data-i="'+i+'"]');if(f)f.focus()};
+$('#eg').addEventListener('click',onRsvp);$('#panel').addEventListener('click',onRsvp);
 drawEv();
-// Calendar: March 2027 starts on a Monday
-const mar=ev.filter(x=>x[0]==='MAR'),days=mar.map(x=>+x[1]);
-$('#cal').innerHTML=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<b>${d}</b>`).join('')+'<span style="border:0"></span>'+Array.from({length:31},(_,i)=>`<span class="${days.includes(i+1)?'has':''}"${days.includes(i+1)?` title="${esc(mar[days.indexOf(i+1)][2])}"`:''}>${i+1}</span>`).join('');
-$('#marEv').innerHTML=mar.map(x=>`<a class="item" href="#eg"><span>${x[2]}</span><small>Mar ${+x[1]}</small></a>`).join('');
 
 // Facts
 const facts=['Ada Lovelace wrote what many consider the first computer program, in the 1840s.',
@@ -107,3 +131,25 @@ let tick=false;
 function fade(){tick=false;const max=document.documentElement.scrollHeight-innerHeight,p=max>0?Math.min(scrollY/max,1):0;document.documentElement.style.setProperty('--vo',(1-(1-MIN_FADE)*p).toFixed(3))}
 addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(fade)}},{passive:true});
 fade();
+
+// Login (front-end prototype only: nothing is sent or verified)
+const dlg=$('#loginDlg'),lf=$('#loginForm');let mode='in',user=null;
+try{user=JSON.parse(localStorage.getItem('tnhUser'))}catch(e){}
+function drawAuth(){
+$('#authArea').innerHTML=user?`<span class="who">${esc(user.name||user.email)}</span><button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>`:`<button class="btn sm" id="loginBtn" type="button">Log in</button>`;
+if(user&&!$('#mMail').value)$('#mMail').value=user.email}
+function setMode(m){mode=m;const c=m==='up';
+$('#dlgTitle').textContent=c?'Create account':'Log in';$('#nameRow').hidden=!c;$('#lName').required=c;
+$('#lSubmit').textContent=c?'Create account':'Log in';$('#switchTxt').textContent=c?'Already have an account?':'New here?';
+$('#switchBtn').textContent=c?'Log in':'Create an account';$('#lPass').autocomplete=c?'new-password':'current-password'}
+$('#authArea').addEventListener('click',e=>{
+if(e.target.id==='loginBtn'){setMode('in');dlg.showModal()}
+if(e.target.id==='logoutBtn'){user=null;try{localStorage.removeItem('tnhUser')}catch(x){}drawAuth()}});
+$('#switchBtn').addEventListener('click',()=>setMode(mode==='in'?'up':'in'));
+$('#lCancel').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+lf.addEventListener('submit',e=>{e.preventDefault();const email=$('#lEmail').value.trim();
+user={email,name:mode==='up'?$('#lName').value.trim():email.split('@')[0]};
+try{localStorage.setItem('tnhUser',JSON.stringify(user))}catch(x){}
+lf.reset();dlg.close();drawAuth()});
+drawAuth();
