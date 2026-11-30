@@ -192,7 +192,7 @@ if(typeof lo!=='undefined')lo.hidden=true;
 $('#authArea').innerHTML=session?`<span class="who">${esc(session.name)}</span><button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>`:`<button class="btn sm" id="loginBtn" type="button">Log in</button>`;
 if(session&&!$('#mMail').value)$('#mMail').value=session.email;
 $('#rsvpNote').hidden=!!session;$('#wallNote').hidden=!!session;
-const m=$('#wallMsg');if(!m.dataset.used)m.textContent='Names are shown after a coordinator approves them.'}
+const m=$('#wallMsg');if(!m.dataset.used)m.textContent='Names are shown after approval.'}
 function setMode(m){mode=m;const c=m==='up',f=m==='forgot';
 $('#lErr').textContent='';$('#lOk').hidden=true;resetEyes();
 $('#pw2Row').hidden=!c;$('#lPass2').required=c;$('#pwRow').hidden=f;$('#lPass').required=!f;
