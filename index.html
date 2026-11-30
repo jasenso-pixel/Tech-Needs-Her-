@@ -7,13 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tnh2.css">
-<link rel="icon" type="image/png" href="umterplogo.png">
 </head>
 <body id="top">
 <div class="bgvid" aria-hidden="true"><div class="glow"></div><video id="bgv" muted loop playsinline preload="auto"></video></div>
 <div class="flag" aria-hidden="true"></div>
 <nav aria-label="Main">
 <img src="umdlogo.jpg" alt="UMD Logo" class="nav-logo">
+
 <b></b>
 <a href="#top">Home</a><a href="#clubs">Organizations</a><a href="#mentors">Mentors</a><a href="#programs">Programs</a><a href="#events">Events</a><a href="#involved">Get involved</a><a href="#stories">Stories</a><a href="#contact" data-contact>Contact</a>
 <div id="authArea"></div>
@@ -143,16 +143,23 @@
 <div class="flag" aria-hidden="true"></div>
 <footer id="contact">Questions? Email <a href="mailto:techneedsher@umd.edu">techneedsher@umd.edu</a> (sample address).<br>Tech Needs Her is a University of Maryland research project. This is a prototype.</footer>
 
+<div class="lo-confirm" id="loConfirm" role="alertdialog" aria-labelledby="loText" hidden>
+<p id="loText">Log out? You’ll need to log in again to RSVP for events or add your name to the wall.</p>
+<div class="acts"><button class="btn sm" id="loYes" type="button">Yes, log out</button><button class="btn ghost sm" id="loNo" type="button">Stay logged in</button></div>
+</div>
+
 <dialog id="loginDlg" aria-labelledby="dlgTitle">
 <div class="dlg-in">
 <div class="dlg-top"><h3 id="dlgTitle">Log in</h3><button class="btn ghost sm" id="lCancel" type="button" aria-label="Close">✕</button></div>
 <form id="loginForm">
 <label id="nameRow" hidden>Name<input id="lName" autocomplete="name" maxlength="40"></label>
 <label>Email<input type="email" id="lEmail" placeholder="you@umd.edu" autocomplete="email" required></label>
-<label>Password<span class="pw"><input type="password" id="lPass" minlength="8" autocomplete="current-password" required><button class="eye" type="button" aria-label="Show password" aria-pressed="false"></button></span></label>
+<label id="pwRow">Password<span class="pw"><input type="password" id="lPass" minlength="8" autocomplete="current-password" required><button class="eye" type="button" aria-label="Show password" aria-pressed="false"></button></span></label>
 <label id="pw2Row" hidden>Confirm password<span class="pw"><input type="password" id="lPass2" minlength="8" autocomplete="new-password"><button class="eye" type="button" aria-label="Show password" aria-pressed="false"></button></span></label>
 <p class="err" id="lErr" role="alert"></p>
+<p class="ok" id="lOk" role="status" aria-live="polite" hidden></p>
 <button class="btn" id="lSubmit" type="submit">Log in</button>
+<p class="dlg-foot" id="forgotRow"><button class="linkbtn" id="forgotBtn" type="button">Forgot password?</button></p>
 <p class="dlg-foot"><span id="switchTxt">New here?</span> <button class="linkbtn" id="switchBtn" type="button">Create an account</button></p>
 <p class="note" style="margin:0">Passwords are handled by our login service and are never stored on this site.</p>
 </form>
@@ -173,6 +180,26 @@
 <p class="note" style="margin:0">No account needed. We’ll use your email only to reply, and only coordinators can read your message.</p>
 <p class="ok" id="cStatus" role="status" aria-live="polite" hidden></p>
 </form>
+</div>
+</dialog>
+
+<dialog id="resetDlg" aria-labelledby="rTitle">
+<div class="dlg-in">
+<div class="dlg-top"><h3 id="rTitle">Choose a new password</h3><button class="btn ghost sm" id="rCancel" type="button" aria-label="Close">✕</button></div>
+<form id="resetForm">
+<label>New password<span class="pw"><input type="password" id="rPass" minlength="8" autocomplete="new-password" required><button class="eye" type="button" aria-label="Show password" aria-pressed="false"></button></span></label>
+<label>Confirm new password<span class="pw"><input type="password" id="rPass2" minlength="8" autocomplete="new-password" required><button class="eye" type="button" aria-label="Show password" aria-pressed="false"></button></span></label>
+<p class="err" id="rErr" role="alert"></p>
+<button class="btn" id="rSubmit" type="submit">Update password</button>
+</form>
+</div>
+</dialog>
+
+<dialog id="msgDlg" aria-labelledby="mTitle">
+<div class="dlg-in">
+<h3 id="mTitle"></h3>
+<p id="mText" style="color:var(--mut);margin:12px 0 20px"></p>
+<button class="btn" id="mOk" type="button">OK</button>
 </div>
 </dialog>
 

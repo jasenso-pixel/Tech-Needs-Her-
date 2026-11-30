@@ -170,6 +170,8 @@ fade();
 // Login: real accounts through Supabase Auth (passwords never touch this site)
 const dlg=$('#loginDlg'),lf=$('#loginForm');let mode='in';
 const save=s=>{session=s;try{s?localStorage.setItem('tnhSession',JSON.stringify(s)):localStorage.removeItem('tnhSession')}catch(e){}};
+const SITE=location.protocol.startsWith('http')?location.origin+location.pathname:'';
+const RT=SITE?'redirect_to='+encodeURIComponent(SITE):'';
 async function auth(path,body){
 const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
 const d=await r.json().catch(()=>({}));
@@ -186,33 +188,50 @@ async function restore(){
 if(session&&session.exp<Date.now()){try{save(toSession(await auth('token?grant_type=refresh_token',{refresh_token:session.refresh})))}catch(e){save(null)}}
 drawAuth();loadRsvps()}
 function drawAuth(){
+if(typeof lo!=='undefined')lo.hidden=true;
 $('#authArea').innerHTML=session?`<span class="who">${esc(session.name)}</span><button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>`:`<button class="btn sm" id="loginBtn" type="button">Log in</button>`;
 if(session&&!$('#mMail').value)$('#mMail').value=session.email;
 $('#rsvpNote').hidden=!!session;$('#wallNote').hidden=!!session;
 const m=$('#wallMsg');if(!m.dataset.used)m.textContent='Names are shown after a coordinator approves them.'}
-function setMode(m){mode=m;const c=m==='up';$('#lErr').textContent='';$('#pw2Row').hidden=!c;$('#lPass2').required=c;resetEyes();
-$('#dlgTitle').textContent=c?'Create account':'Log in';$('#nameRow').hidden=!c;$('#lName').required=c;
-$('#lSubmit').textContent=c?'Create account':'Log in';$('#switchTxt').textContent=c?'Already have an account?':'New here?';
-$('#switchBtn').textContent=c?'Log in':'Create an account';$('#lPass').autocomplete=c?'new-password':'current-password'}
+function setMode(m){mode=m;const c=m==='up',f=m==='forgot';
+$('#lErr').textContent='';$('#lOk').hidden=true;resetEyes();
+$('#pw2Row').hidden=!c;$('#lPass2').required=c;$('#pwRow').hidden=f;$('#lPass').required=!f;
+$('#nameRow').hidden=!c;$('#lName').required=c;$('#forgotRow').hidden=m!=='in';
+$('#dlgTitle').textContent=c?'Create account':f?'Reset password':'Log in';
+$('#lSubmit').textContent=c?'Create account':f?'Send reset link':'Log in';
+$('#switchTxt').textContent=c?'Already have an account?':f?'Remembered it?':'New here?';
+$('#switchBtn').textContent=m==='in'?'Create an account':'Log in';
+$('#lPass').autocomplete=c?'new-password':'current-password'}
 $('#authArea').addEventListener('click',async e=>{
 if(e.target.id==='loginBtn'){setMode('in');dlg.showModal()}
-if(e.target.id==='logoutBtn'){const t=session&&session.token;save(null);drawAuth();loadRsvps();
-try{await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}})}catch(x){}}});
+if(e.target.id==='logoutBtn')toggleLoConfirm()});
+const lo=$('#loConfirm');
+function toggleLoConfirm(force){const b=$('#logoutBtn');if(!b)return;const open=force===undefined?lo.hidden:force;
+if(open){const r=b.getBoundingClientRect();lo.style.top=(r.bottom+8)+'px';lo.style.right=Math.max(12,innerWidth-r.right)+'px';lo.hidden=false;$('#loNo').focus()}
+else{lo.hidden=true;b.focus()}}
+$('#loNo').addEventListener('click',()=>toggleLoConfirm(false));
+$('#loYes').addEventListener('click',async()=>{const t=session&&session.token;lo.hidden=true;save(null);drawAuth();loadRsvps();
+try{await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t}})}catch(x){}});
+document.addEventListener('click',e=>{if(!lo.hidden&&!e.target.closest('#loConfirm,#logoutBtn'))lo.hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!lo.hidden)toggleLoConfirm(false)});
+addEventListener('scroll',()=>{lo.hidden=true},{passive:true});
+$('#forgotBtn').addEventListener('click',()=>setMode('forgot'));
 $('#switchBtn').addEventListener('click',()=>setMode(mode==='in'?'up':'in'));
 $('#lCancel').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 dlg.addEventListener('close',()=>{resetEyes();$('#lPass2').value=''});
 lf.addEventListener('submit',async e=>{e.preventDefault();
-const btn=$('#lSubmit'),err=$('#lErr'),email=$('#lEmail').value.trim(),pw=$('#lPass').value;
-btn.disabled=true;err.textContent='';
+const btn=$('#lSubmit'),err=$('#lErr'),ok=$('#lOk'),email=$('#lEmail').value.trim(),pw=$('#lPass').value;
+btn.disabled=true;err.textContent='';ok.hidden=true;
 if(mode==='up'&&pw!==$('#lPass2').value){err.textContent='Passwords do not match.';btn.disabled=false;return}
 try{
+if(mode==='forgot'){await auth('recover'+(RT?'?'+RT:''),{email});ok.textContent='If an account exists for that email, we’ve sent a reset link. Check your inbox and spam folder.';ok.hidden=false;btn.disabled=false;return}
 let d;
-if(mode==='up'){d=await auth('signup',{email,password:pw,data:{name:$('#lName').value.trim()}});
-if(!d.access_token){err.textContent='Account created. Check your email to confirm it, then log in.';btn.disabled=false;return}}
+if(mode==='up'){d=await auth('signup'+(RT?'?'+RT:''),{email,password:pw,data:{name:$('#lName').value.trim()}});
+if(!d.access_token){lf.reset();ok.textContent='Almost done! We sent a confirmation link to '+email+'. Your account won’t work until you click it. Check your spam folder too.';ok.hidden=false;btn.disabled=false;return}}
 else d=await auth('token?grant_type=password',{email,password:pw});
 save(toSession(d));lf.reset();dlg.close();drawAuth();loadRsvps()}
-catch(x){err.textContent=/invalid login/i.test(x.message)?'Email or password is incorrect.':/already registered/i.test(x.message)?'That email already has an account. Try logging in.':x.message}
+catch(x){const m=x.message;err.textContent=/invalid login/i.test(m)?'Email or password is incorrect.':/not confirmed/i.test(m)?'Please confirm your email first. Check your inbox for the link we sent.':/already registered/i.test(m)?'That email already has an account. Try logging in.':/sending|rate limit|too many|seconds/i.test(m)?'We could not send the email right now. Please try again in a few minutes.':m}
 btn.disabled=false});
 restore();
 
@@ -236,3 +255,33 @@ try{await sb('contact_messages',{method:'POST',headers:{Prefer:'return=minimal'}
 btn.textContent='Sent!';btn.classList.add('sent');
 s.textContent='Your message has been sent. We’ll get back to you soon.';s.hidden=false;cf2.reset()}
 catch(x){btn.disabled=false;btn.textContent='Send message';s.textContent='Sorry, your message did not go through. Please try again.';s.hidden=false}});
+
+// Email links (confirm email, reset password) and the messages they show
+const rdlg=$('#resetDlg'),rf=$('#resetForm'),mdlg=$('#msgDlg');let recoveryToken=null;
+function showMsg(t,m){$('#mTitle').textContent=t;$('#mText').textContent=m;mdlg.showModal()}
+$('#mOk').addEventListener('click',()=>mdlg.close());
+mdlg.addEventListener('click',e=>{if(e.target===mdlg)mdlg.close()});
+$('#rCancel').addEventListener('click',()=>rdlg.close());
+rdlg.addEventListener('click',e=>{if(e.target===rdlg)rdlg.close()});
+rdlg.addEventListener('close',()=>{resetEyes();rf.reset()});
+rf.addEventListener('submit',async e=>{e.preventDefault();
+const p1=$('#rPass').value,err=$('#rErr'),btn=$('#rSubmit');
+if(p1!==$('#rPass2').value){err.textContent='Passwords do not match.';return}
+btn.disabled=true;err.textContent='';
+try{const r=await fetch(SB_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:SB_KEY,Authorization:'Bearer '+recoveryToken,'Content-Type':'application/json'},body:JSON.stringify({password:p1})});
+const d=await r.json().catch(()=>({}));
+if(!r.ok)throw new Error(d.msg||d.message||d.error_description||'Could not update password');
+recoveryToken=null;rdlg.close();showMsg('Password updated','Your password has been changed. You can log in with it now.')}
+catch(x){err.textContent=/different/i.test(x.message)?'Please choose a password you have not used before.':x.message}
+btn.disabled=false});
+(async function handleAuthLink(){
+if(!/access_token=|error=/.test(location.hash))return;
+const p=new URLSearchParams(location.hash.slice(1));
+history.replaceState(null,'',location.pathname+location.search);
+if(p.get('error')){showMsg('That link did not work','It may have expired or already been used. Please request a new one and try again.');return}
+const tok=p.get('access_token');
+if(p.get('type')==='recovery'){recoveryToken=tok;rdlg.showModal();return}
+try{const u=await (await fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+tok}})).json();
+save(toSession({access_token:tok,refresh_token:p.get('refresh_token'),expires_in:+p.get('expires_in')||3600,user:u}));drawAuth();loadRsvps();
+showMsg('Email confirmed','Thanks! Your email is confirmed and you are logged in.')}
+catch(x){showMsg('Email confirmed','Your email is confirmed. Please log in.')}})();

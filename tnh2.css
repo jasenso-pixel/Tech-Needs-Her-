@@ -281,3 +281,8 @@ textarea{font:inherit;padding:11px 14px;border-radius:10px;border:2px solid var(
 
 /* Contact: sent state in UMD yellow */
 .btn.sent,.btn.sent:disabled{background:#FFD520;color:#111;opacity:1}
+
+/* Log out confirmation (small panel under the button, not a popup) */
+.lo-confirm{position:fixed;z-index:10;width:min(300px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.lo-confirm[hidden]{display:none}
+.lo-confirm p{margin:0 0 12px;font-size:15px;line-height:1.45}
