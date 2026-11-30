@@ -286,3 +286,11 @@ textarea{font:inherit;padding:11px 14px;border-radius:10px;border:2px solid var(
 .lo-confirm{position:fixed;z-index:10;width:min(300px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:12px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .lo-confirm[hidden]{display:none}
 .lo-confirm p{margin:0 0 12px;font-size:15px;line-height:1.45}
+
+/* Club cards: website + Instagram */
+.cardacts{display:flex;align-items:center;gap:10px;margin-top:14px}
+.card .cardacts .btn{margin-top:0}
+.igbtn{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;border:1px solid #555;color:var(--ink);transition:background .2s,color .2s,border-color .2s}
+.igbtn svg{width:18px;height:18px}
+.igbtn:hover{background:var(--gold);border-color:var(--gold);color:#111}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

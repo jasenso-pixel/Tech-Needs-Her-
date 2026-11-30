@@ -53,20 +53,22 @@ const mentors=[['A','Mentor A','Computer science · Senior','Software engineerin
 $('#mc').innerHTML=mentors.map((m,i)=>`<div class="mrow"><div class="av" aria-hidden="true">${m[0]}</div><div><b>${m[1]}</b><small>${m[2]}</small></div><button class="btn ghost sm" data-m="${i}" aria-expanded="false">View profile</button></div><div class="more" id="m${i}">${m[3]}</div>`).join('');
 $('#mc').addEventListener('click',e=>{const i=e.target.dataset.m;if(i===undefined)return;const o=$('#m'+i).classList.toggle('on');e.target.setAttribute('aria-expanded',o);e.target.textContent=o?'Hide profile':'View profile'});
 
-// Clubs
+// Clubs: [name, description, website, instagram, ...tags]
 const clubs=[
-['Technica','The largest all-women and nonbinary hackathon, run by UMD students.','Hackathons','Software'],
-['Women in Computing','Peer community, study groups, and industry connections for women in CS.','Community','Software'],
-['Girls Who Code UMD','Building community in computer science, with workshops and outreach.','Community','Software'],
-['Society of Women Engineers','Professional development, outreach, and a national network.','Community','Hardware'],
-['Women in Engineering','Support, scholarships, and programs across the engineering college.','Community','Hardware'],
-['Cybersecurity Club','Capture-the-flag practice and workshops open to all levels.','Cybersecurity','Hackathons'],
-['Data Science Club','Projects, speakers, and study sessions on data and machine learning.','Data and AI','Software']];
+['Technica','The largest all-women and nonbinary hackathon, run by UMD students.','https://gotechnica.org/','https://www.instagram.com/gotechnica/','Hackathons','Software'],
+['Association for Women in Computing','Peer community, study groups, and industry connections for women in CS.','https://awc-umd.github.io/index.html','https://www.instagram.com/umdawc/','Community','Software'],
+['Girls Who Code UMD','Building community in computer science, with workshops and outreach.','https://terplink.umd.edu/organization/gwc_umd','https://www.instagram.com/gwcumd/','Community','Software'],
+['Society of Women Engineers','Professional development, outreach, and a national network.','https://terplink.umd.edu/organization/society-of-women-engineers','https://www.instagram.com/swe.umd/','Community','Hardware'],
+['Women in Engineering','Support, scholarships, and programs across the engineering college.','https://eng.umd.edu/wie','https://www.instagram.com/umdwie/','Community','Hardware'],
+['Cybersecurity Club','Capture-the-flag practice and workshops open to all levels.','https://csec.umd.edu/#about','https://www.instagram.com/umdcsec/','Cybersecurity','Hackathons'],
+['Data Science Club','Projects, speakers, and study sessions on data and machine learning.','https://terplink.umd.edu/organization/data-collective','https://www.instagram.com/umddatascience/','Data and AI','Software'],
+['Computing Catalyst at UMD','A welcoming, inclusive network supporting students, K-12 learners, educators, and researchers in computing.','https://catalyst.umd.edu/','https://www.instagram.com/umdcatalyst/','Community']];
+const IG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
 const cats=['All','Community','Hackathons','Software','Cybersecurity','Data and AI','Hardware'];
 let cur='All';
 function drawClubs(){
 $('#cf').innerHTML=cats.map(c=>`<button aria-pressed="${c===cur}" data-c="${c}">${c}</button>`).join('');
-$('#cg').innerHTML=clubs.filter(c=>cur==='All'||c.slice(2).includes(cur)).map((c,i)=>`<div class="card"><h3>${c[0]}</h3><p>${c[1]}</p>${c.slice(2).map(t=>`<span class="tag">${t}</span>`).join('')}<br><button class="btn ghost sm" data-l="${i}">Learn more</button><div class="more" id="l${i}">Sample listing. Add this club’s website, meeting time, and contact here.</div></div>`).join('')}
+$('#cg').innerHTML=clubs.filter(c=>cur==='All'||c.slice(4).includes(cur)).map((c,i)=>`<div class="card"><h3>${c[0]}</h3><p>${c[1]}</p>${c.slice(4).map(t=>`<span class="tag">${t}</span>`).join('')}<div class="cardacts">${c[2]?`<a class="btn ghost sm" href="${c[2]}" target="_blank" rel="noopener noreferrer">Learn more<span class="sr"> about ${esc(c[0])} (opens in a new tab)</span></a>`:`<button class="btn ghost sm" data-l="${i}">Learn more</button>`}${c[3]?`<a class="igbtn" href="${c[3]}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c[0])} on Instagram (opens in a new tab)">${IG}</a>`:''}</div>${c[2]?'':`<div class="more" id="l${i}">Sample listing. Add this club’s website, meeting time, and contact here.</div>`}</div>`).join('')}
 $('#cf').addEventListener('click',e=>{if(e.target.dataset.c){cur=e.target.dataset.c;drawClubs()}});
 $('#cg').addEventListener('click',e=>{const i=e.target.dataset.l;if(i!==undefined)$('#l'+i).classList.toggle('on')});
 drawClubs();
@@ -192,7 +194,7 @@ if(typeof lo!=='undefined')lo.hidden=true;
 $('#authArea').innerHTML=session?`<span class="who">${esc(session.name)}</span><button class="btn ghost sm" id="logoutBtn" type="button">Log out</button>`:`<button class="btn sm" id="loginBtn" type="button">Log in</button>`;
 if(session&&!$('#mMail').value)$('#mMail').value=session.email;
 $('#rsvpNote').hidden=!!session;$('#wallNote').hidden=!!session;
-const m=$('#wallMsg');if(!m.dataset.used)m.textContent='Names are shown after approval.'}
+const m=$('#wallMsg');if(!m.dataset.used)m.textContent='Names are shown after a coordinator approves them.'}
 function setMode(m){mode=m;const c=m==='up',f=m==='forgot';
 $('#lErr').textContent='';$('#lOk').hidden=true;resetEyes();
 $('#pw2Row').hidden=!c;$('#lPass2').required=c;$('#pwRow').hidden=f;$('#lPass').required=!f;
