@@ -26,7 +26,7 @@ section{max-width:1040px;margin:0 auto;padding:72px 20px}
 h1{font-size:clamp(3.4rem,11vw,8rem);font-weight:800;letter-spacing:-.04em}
 h1.title{color:#fff;text-align:center;white-space:nowrap;overflow-wrap:normal;margin:0 0 40px;font-size:clamp(2rem,9vw,7rem);text-shadow:0 4px 28px rgba(0,0,0,.5)}
 .title .ch{display:inline-block;animation:floatin 1.1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*80ms + 200ms)}
-@keyframes floatin{from{opacity:0;transform:translateY(.7em) rotate(-5deg);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes floatin{from{opacity:0;transform:translateY(.7em) rotate(-5deg)}to{opacity:1;transform:none}}
 .title .y{color:#FFD200}.title .r{color:#E21833}
 .hero p{font-size:1.25rem;max-width:34rem;color:var(--mut);margin:24px 0}
 .btn{display:inline-block;border:0;cursor:pointer;font:600 16px Figtree,sans-serif;background:var(--red);color:var(--onred);padding:13px 22px;border-radius:12px;text-decoration:none}
@@ -261,3 +261,23 @@ nav a:hover{background:rgba(255,199,44,.16);color:var(--gold)}
 .loginnote{background:rgba(255,199,44,.12);border:1px solid rgba(255,199,44,.35);border-radius:10px;padding:10px 14px;font-size:15px;margin:0 0 16px}
 .loginnote.flash{animation:flashnote .9s ease}
 @keyframes flashnote{0%,60%{background:rgba(255,199,44,.4)}100%{background:rgba(255,199,44,.12)}}
+
+/* Coordinator page */
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th{color:var(--mut);font-weight:600}
+.acts{display:flex;gap:8px}
+
+/* Password eye, contact form */
+textarea{font:inherit;padding:11px 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-width:0;width:100%;resize:vertical;min-height:120px}
+.pw{position:relative;display:block}
+.pw input{width:100%;padding-right:46px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:grid;place-items:center;background:none;border:0;color:var(--mut);cursor:pointer;border-radius:8px;padding:0}
+.eye:hover{color:var(--gold)}
+.eye svg{width:20px;height:20px}
+.namerow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.namerow{grid-template-columns:1fr}}
+
+/* Contact: sent state in UMD yellow */
+.btn.sent,.btn.sent:disabled{background:#FFD520;color:#111;opacity:1}

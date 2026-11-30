@@ -190,7 +190,7 @@ $('#authArea').innerHTML=session?`<span class="who">${esc(session.name)}</span><
 if(session&&!$('#mMail').value)$('#mMail').value=session.email;
 $('#rsvpNote').hidden=!!session;$('#wallNote').hidden=!!session;
 const m=$('#wallMsg');if(!m.dataset.used)m.textContent='Names are shown after a coordinator approves them.'}
-function setMode(m){mode=m;const c=m==='up';$('#lErr').textContent='';
+function setMode(m){mode=m;const c=m==='up';$('#lErr').textContent='';$('#pw2Row').hidden=!c;$('#lPass2').required=c;resetEyes();
 $('#dlgTitle').textContent=c?'Create account':'Log in';$('#nameRow').hidden=!c;$('#lName').required=c;
 $('#lSubmit').textContent=c?'Create account':'Log in';$('#switchTxt').textContent=c?'Already have an account?':'New here?';
 $('#switchBtn').textContent=c?'Log in':'Create an account';$('#lPass').autocomplete=c?'new-password':'current-password'}
@@ -201,9 +201,11 @@ try{await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,A
 $('#switchBtn').addEventListener('click',()=>setMode(mode==='in'?'up':'in'));
 $('#lCancel').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>{resetEyes();$('#lPass2').value=''});
 lf.addEventListener('submit',async e=>{e.preventDefault();
 const btn=$('#lSubmit'),err=$('#lErr'),email=$('#lEmail').value.trim(),pw=$('#lPass').value;
 btn.disabled=true;err.textContent='';
+if(mode==='up'&&pw!==$('#lPass2').value){err.textContent='Passwords do not match.';btn.disabled=false;return}
 try{
 let d;
 if(mode==='up'){d=await auth('signup',{email,password:pw,data:{name:$('#lName').value.trim()}});
@@ -213,3 +215,24 @@ save(toSession(d));lf.reset();dlg.close();drawAuth();loadRsvps()}
 catch(x){err.textContent=/invalid login/i.test(x.message)?'Email or password is incorrect.':/already registered/i.test(x.message)?'That email already has an account. Try logging in.':x.message}
 btn.disabled=false});
 restore();
+
+// Show/hide password (eye buttons)
+const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYEOFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+function setEye(b,show){const i=b.previousElementSibling;i.type=show?'text':'password';b.setAttribute('aria-pressed',show);b.setAttribute('aria-label',show?'Hide password':'Show password');b.innerHTML=show?EYEOFF:EYE}
+function resetEyes(){document.querySelectorAll('.eye').forEach(b=>setEye(b,false))}
+document.addEventListener('click',e=>{const b=e.target.closest('.eye');if(b)setEye(b,b.getAttribute('aria-pressed')!=='true')});
+resetEyes();
+
+// Contact form: saved to the database (no login needed), coordinators reply from the dashboard
+const cdlg=$('#contactDlg'),cf2=$('#contactForm');
+function resetContact(){const b=$('#cSubmit');b.disabled=false;b.textContent='Send message';b.classList.remove('sent');$('#cStatus').hidden=true}
+document.addEventListener('click',e=>{if(e.target.closest('[data-contact]')){e.preventDefault();resetContact();cdlg.showModal()}});
+$('#cCancel').addEventListener('click',()=>cdlg.close());
+cdlg.addEventListener('click',e=>{if(e.target===cdlg)cdlg.close()});
+cf2.addEventListener('submit',async e=>{e.preventDefault();
+const btn=$('#cSubmit'),s=$('#cStatus');btn.disabled=true;btn.textContent='Sending...';s.hidden=true;
+try{await sb('contact_messages',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({first_name:$('#cFirst').value.trim(),last_name:$('#cLast').value.trim(),email:$('#cEmail').value.trim(),message:$('#cMsg').value.trim()})});
+btn.textContent='Sent!';btn.classList.add('sent');
+s.textContent='Your message has been sent. We’ll get back to you soon.';s.hidden=false;cf2.reset()}
+catch(x){btn.disabled=false;btn.textContent='Send message';s.textContent='Sorry, your message did not go through. Please try again.';s.hidden=false}});
