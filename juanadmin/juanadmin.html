@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Coordinator dashboard | Tech Needs Her</title>
+<link rel="icon" type="image/jpeg" href="umdlogo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="juanadmin.css">
+</head>
+<body>
+<header class="top">
+<div class="brand"><img src="umdlogo.jpg" alt=""><div><b>Tech Needs Her</b><span>Coordinator dashboard</span></div></div>
+<div class="topr"><a href="index.html">View site</a><div id="authArea"></div></div>
+</header>
+<main>
+<h1>Dashboard</h1>
+<p class="sub">Review mentor requests, reply to messages, and approve belonging wall names.</p>
+<p class="note" id="msg" role="status" aria-live="polite"></p>
+
+<div id="gate" hidden>
+<form id="loginForm" class="card">
+<h3>Coordinator log in</h3>
+<label>Email<input type="email" id="lEmail" autocomplete="email" required></label>
+<label>Password<input type="password" id="lPass" autocomplete="current-password" required></label>
+<p class="err" id="lErr" role="alert"></p>
+<button class="btn" id="lSubmit" type="submit">Log in</button>
+</form>
+</div>
+
+<div id="denied" hidden>
+<div class="ok">This account is not set up as a coordinator. If it should be, run supabase-admin.sql with this account’s email, or log out and try a different account.</div>
+</div>
+
+<div id="dash" class="layout" hidden>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+<div id="panel"></div>
+</div>
+</main>
+<footer>Only coordinators can see this data. Access is enforced by the database, not by this page.</footer>
+<script src="juanadmin.js"></script>
+</body>
+</html>
