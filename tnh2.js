@@ -128,13 +128,25 @@ $('#prev').addEventListener('click',()=>{if(cm>minM){cm--;sel=null;drawCal()}});
 $('#next').addEventListener('click',()=>{if(cm<maxM){cm++;sel=null;drawCal()}});
 $('#panel').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){sel=+p.dataset.pick;drawCal()}});
 const evKey=i=>{const x=ev[i];return x[4]+'-'+String(MI[x[0]]+1).padStart(2,'0')+'-'+x[1]};
+// Small see-through pop-up message (used after RSVPing)
+(function(){const s=document.createElement('style');s.textContent=`
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:20;width:min(460px,calc(100vw - 24px));background:rgba(24,24,27,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);border:1px solid rgba(255,255,255,.14);border-left:4px solid var(--gold);border-radius:12px;padding:14px 18px;box-shadow:0 12px 30px rgba(0,0,0,.45);opacity:0;transition:opacity .3s,transform .3s;cursor:pointer;font-size:15px;line-height:1.45}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast b{display:block;font-size:16px;margin-bottom:2px}
+.toast.bad{border-left-color:var(--red)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}`;document.head.appendChild(s)})();
+let toastT;
+function toast(title,msg,bad){let t=$('#toast');
+if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');t.addEventListener('click',()=>t.classList.remove('on'));document.body.appendChild(t)}
+t.className='toast'+(bad?' bad':'');t.innerHTML='<b>'+esc(title)+'</b>'+esc(msg);
+void t.offsetWidth;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),7000)}
 const onRsvp=async e=>{const b=e.target.closest('[data-i]');if(!b)return;
 if(!session){needLogin('Log in to RSVP for events.');return}
 const i=+b.dataset.i,c=b.closest('#eg')?'#eg':'#panel',was=going.has(i);
 was?going.delete(i):going.add(i);drawEv();const f=$(c+' [data-i="'+i+'"]');if(f)f.focus();
 try{if(was)await sb('rsvps?event_id=eq.'+encodeURIComponent(evKey(i)),{asUser:true,method:'DELETE'});
-else await sb('rsvps',{asUser:true,method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({event_id:evKey(i)})})}
-catch(x){was?going.add(i):going.delete(i);drawEv()}};
+else{await sb('rsvps',{asUser:true,method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({event_id:evKey(i)})});toast('You’re on the list!','You’ll get an email soon with event details. It may take up to 1 business day.')}}
+catch(x){was?going.add(i):going.delete(i);drawEv();toast('That didn’t go through','Please try your RSVP again in a moment.',true)}};
 async function loadRsvps(){going.clear();if(session){try{const r=await sb('rsvps?select=event_id',{asUser:true})||[];const k=new Set(r.map(x=>x.event_id));ev.forEach((_,i)=>{if(k.has(evKey(i)))going.add(i)})}catch(e){}}drawEv()}
 $('#eg').addEventListener('click',onRsvp);$('#panel').addEventListener('click',onRsvp);
 drawEv();
