@@ -40,17 +40,19 @@ try{await fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,A
 start()});
 
 // Data
-let data={req:[],wall:[],rsvp:[],msg:[]},tab='req';
+// Optional: event names shown next to each date. Update when your events change.
+const EVENT_NAMES={'2026-12-02':'Study night and snacks','2027-01-24':'Resume and portfolio workshop','2027-02-14':'Technica hackathon','2027-03-05':'Women in tech panel','2027-03-12':'Networking night','2027-03-20':'Technica workshop'};
+let data={req:[],wall:[],rsvp:[],msg:[],users:[],miss:{}},tab='req';
 async function loadAll(){
-try{const r=await Promise.all([api('mentor_requests?select=*&order=created_at.desc'),api('wall_posts?select=*&order=created_at.desc'),api('rsvps?select=event_id'),api('contact_messages?select=*&order=created_at.desc')]);
-data={req:r[0]||[],wall:r[1]||[],rsvp:r[2]||[],msg:r[3]||[]};$('#msg').textContent=''}
+try{const r=await Promise.all([api('mentor_requests?select=*&order=created_at.desc'),api('wall_posts?select=*&order=created_at.desc'),api('rpc/admin_rsvps',{method:'POST',body:'{}'}).catch(()=>null),api('contact_messages?select=*&order=created_at.desc'),api('rpc/admin_users',{method:'POST',body:'{}'}).catch(()=>null)]);
+data={req:r[0]||[],wall:r[1]||[],rsvp:r[2]||[],msg:r[3]||[],users:r[4]||[],miss:{rsvp:r[2]===null,users:r[4]===null}};$('#msg').textContent=''}
 catch(e){$('#msg').textContent='Could not load data. Try refreshing the page.'}
 draw()}
 const fmt=d=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 function draw(){
 const pending=data.wall.filter(w=>!w.approved),done=data.wall.filter(w=>w.approved);
 const newMsg=data.msg.filter(m=>!m.handled).length;
-$('#tabs').innerHTML=[['req','Mentor requests',data.req.length,0],['msg','Messages',newMsg,newMsg],['wall','Wall posts',pending.length,pending.length],['rsvp','RSVPs',data.rsvp.length,0]].map(t=>`<button type="button" data-t="${t[0]}" aria-pressed="${tab===t[0]}"><span>${t[1]}</span><span class="n${t[3]?' new':''}">${t[2]}</span></button>`).join('');
+$('#tabs').innerHTML=[['req','Mentor requests',data.req.length,0],['msg','Messages',newMsg,newMsg],['wall','Wall posts',pending.length,pending.length],['rsvp','RSVPs',data.rsvp.length,0],['users','Accounts',data.users.length,0]].map(t=>`<button type="button" data-t="${t[0]}" aria-pressed="${tab===t[0]}"><span>${t[1]}</span><span class="n${t[3]?' new':''}">${t[2]}</span></button>`).join('');
 let h='';
 if(tab==='req'){
 h=`<div class="row" style="margin-bottom:14px"><button class="btn alt sm" id="csv" type="button"${data.req.length?'':' disabled'}>Download CSV</button></div>`+
@@ -65,15 +67,22 @@ else if(tab==='wall'){
 const row=(w,btns)=>`<div class="item"><span>${esc(w.name)} · ${esc(w.status)}</span><span class="acts">${btns}</span></div>`;
 h=`<h3 style="margin-bottom:12px">Waiting for approval</h3>`+(pending.length?pending.map(w=>row(w,`<button class="btn sm" data-act="ok" data-id="${w.id}">Approve</button><button class="btn ghost sm" data-act="del" data-id="${w.id}">Delete</button>`)).join(''):'<div class="ok">Nothing waiting.</div>')+
 `<h3 style="margin:28px 0 12px">Showing on the wall</h3>`+(done.length?done.map(w=>row(w,`<button class="btn ghost sm" data-act="hide" data-id="${w.id}">Hide</button><button class="btn ghost sm" data-act="del" data-id="${w.id}">Delete</button>`)).join(''):'<div class="ok">No approved names yet.</div>')}
+else if(tab==='users'){
+const u=data.users,conf=u.filter(x=>x.confirmed).length;
+h=data.miss.users?'<div class="ok">The accounts list is not set up yet. Run supabase-accounts.sql in the Supabase SQL Editor, then refresh.</div>':
+`<div class="stats"><div class="stat"><b>${u.length}</b><span>registered accounts</span></div><div class="stat"><b>${conf}</b><span>email confirmed</span></div><div class="stat"><b>${u.length-conf}</b><span>waiting to confirm</span></div></div>`+
+(u.length?`<div class="row" style="margin-bottom:14px"><button class="btn alt sm" id="csvu" type="button">Download CSV</button></div><div class="tblwrap"><table class="tbl"><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Confirmed</th></tr></thead><tbody>${u.map(x=>`<tr><td>${esc(x.name||'')}</td><td>${esc(x.email)}</td><td>${fmt(x.created_at)}</td><td>${x.confirmed?'Yes':'No'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="ok">No accounts yet.</div>')}
 else{
-const c={};data.rsvp.forEach(r=>c[r.event_id]=(c[r.event_id]||0)+1);
-const keys=Object.keys(c).sort();
-h=keys.length?keys.map(k=>`<div class="item"><span>${fmt(k+'T00:00:00')}</span><small>${c[k]} going</small></div>`).join('')+'<p class="note">Each date matches an event on the site.</p>':'<div class="ok">No RSVPs yet.</div>'}
+const g={};data.rsvp.forEach(x=>(g[x.event_id]=g[x.event_id]||[]).push(x));
+const keys=Object.keys(g).sort();
+h=data.miss.rsvp?'<div class="ok">The RSVP list is not set up yet. Run supabase-rsvps.sql in the Supabase SQL Editor, then refresh.</div>':keys.length?`<div class="row" style="margin-bottom:14px"><button class="btn alt sm" id="csvr" type="button">Download CSV</button></div>`+keys.map(k=>`<h3>${fmt(k+'T00:00:00')}${EVENT_NAMES[k]?' · '+esc(EVENT_NAMES[k]):''} <small style="color:var(--mut);font-weight:600">(${g[k].length} going)</small></h3><div class="tblwrap" style="margin:8px 0 22px"><table class="tbl fixed"><thead><tr><th style="width:28%">Name</th><th style="width:44%">Email</th><th style="width:28%">RSVP date</th></tr></thead><tbody>${g[k].map(x=>`<tr><td>${esc(x.name||'')}</td><td>${esc(x.email)}</td><td>${fmt(x.created_at)}</td></tr>`).join('')}</tbody></table></div>`).join(''):'<div class="ok">No RSVPs yet.</div>'}
 $('#panel').innerHTML=h}
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;draw()}});
 $('#panel').addEventListener('click',async e=>{
 if(e.target.id==='csv'){csv();return}
+if(e.target.id==='csvr'){csvRsvps();return}
+if(e.target.id==='csvu'){csvUsers();return}
 const mb=e.target.closest('[data-mact]');
 if(mb){mb.disabled=true;try{await api('contact_messages?id=eq.'+encodeURIComponent(mb.dataset.id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({handled:mb.dataset.mact==='done'})});await loadAll()}catch(x){$('#msg').textContent='That did not work. Please try again.';mb.disabled=false}return}
 const b=e.target.closest('[data-act]');if(!b)return;
@@ -89,5 +98,16 @@ const cols=['created_at','role','year','topic','email'];
 const q=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
 const t=[cols.join(',')].concat(data.req.map(r=>cols.map(c=>q(r[c])).join(','))).join('\n');
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='mentor-requests.csv';a.click();URL.revokeObjectURL(a.href)}
+
+function csvRsvps(){
+const cols=['event_id','name','email','created_at'];
+const q=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+const t=[['event_date','name','email','rsvp_time'].join(',')].concat(data.rsvp.map(r=>cols.map(c=>q(r[c])).join(','))).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='rsvps.csv';a.click();URL.revokeObjectURL(a.href)}
+
+function csvUsers(){
+const q=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+const t=[['name','email','joined','confirmed'].join(',')].concat(data.users.map(r=>[r.name,r.email,r.created_at,r.confirmed?'yes':'no'].map(q).join(','))).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='accounts.csv';a.click();URL.revokeObjectURL(a.href)}
 
 start();
